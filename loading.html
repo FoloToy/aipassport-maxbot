@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI Passport 加载中</title>
+<!-- 参数：?theme=light|dark（默认跟随系统） &motion=spin|flip|roll|orbit &skin=solid|line -->
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;background:#f5f7f4;color:#16251d;font-family:system-ui,-apple-system,"PingFang SC",sans-serif}
+  .dark body{background:#0c0c0d;color:#f5f6f2}
+  main{text-align:center;transform:translateY(-4vh)}
+  max-bot{width:200px}
+  h1{margin:12px 0 0;font-size:21px;font-weight:600;letter-spacing:.12em}
+  p{margin:14px 0 0;font-size:14px;color:#53675b}
+  .dark p{color:#a6afa9}
+</style>
+<script>
+  const q = new URLSearchParams(location.search), m = matchMedia('(prefers-color-scheme: dark)');
+  const set = () => { const t = q.get('theme') || (m.matches ? 'dark' : 'light'); document.documentElement.className = t; };
+  set(); m.addEventListener('change', set);
+</script>
+<script src="src/maxbot.js"></script>
+</head>
+<body>
+<main role="status">
+  <script>
+    { // 先设好属性再挂载，第一帧就是指定的动作
+      const b = document.createElement('max-bot');
+      b.setAttribute('expression', 'loading-' + (q.get('motion') || 'spin'));
+      b.setAttribute('skin', q.get('skin') || 'solid');
+      document.currentScript.replaceWith(b);
+    }
+  </script>
+  <h1>灵感，即将亮起</h1>
+  <p>正在唤醒你的创作空间…</p>
+</main>
+</body>
+</html>

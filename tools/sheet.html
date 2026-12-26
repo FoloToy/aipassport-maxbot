@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#888"><script src="../src/maxbot.js"></script><script>
+const N=8,S=130,E=MaxBot.expressions,skins=['solid','line'];
+const c=document.createElement('canvas');c.width=S*N*2;c.height=S*E.length;document.body.append(c);const g=c.getContext('2d');
+const f=document.createElement('canvas');f.width=f.height=S;const skin=new URLSearchParams(location.search).get('skin')||'solid';
+E.forEach((e,r)=>['light','dark'].forEach((th,k)=>{g.fillStyle=th=='dark'?'#0c0c0d':'#f5f7f4';g.fillRect(k*S*N,r*S,S*N,S);
+for(let i=0;i<N;i++){MaxBot.renderFrame(f,{expression:e.name,t:e.duration*i/N,theme:th,skin});g.drawImage(f,(k*N+i)*S,r*S)}}));
+</script>
