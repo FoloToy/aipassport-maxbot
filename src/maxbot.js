@@ -14,13 +14,13 @@
    */
   const BASE = {
     yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, s: 1, sq: 1,
-    w: .225, h: .235, gap: .37, ex: 0, ey: 0, tilt: 0, bend: 0,
+    w: .235, h: .235, gap: .37, ex: 0, ey: 0, tilt: 0, bend: 0,
     oL: 1, oR: 1, zL: 1, zR: 1, warn: 0,
     dS: 0, dE: 1, glow: .7, // 仅平面款：描边起止（0–1）、背后绿光强度
   };
   const KEYS = Object.keys(BASE);
-  const PILL = { w: .165, h: .33 };
-  const SMALL = { w: .11, h: .2, gap: .3 };
+  // 静止时眼睛一律是正圆；只在快速动作途中用 stretch() 临时拉长，停下就回到圆形
+  const SMALL = { w: .16, h: .16, gap: .32 };
   const SMILE = { w: .2, h: .062, bend: 4, ey: .04 };
   const SHUT = { w: .19, h: .05, bend: -2.2, ey: -.06 };
 
@@ -33,6 +33,12 @@
     back: k => 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2),
   };
   const wave = (t, period, phase = 0) => Math.sin((t / period + phase) * Math.PI * 2);
+
+  const stretch = (p, t, a, b, w, h) => {
+    if (t <= a || t >= b) return;
+    const k = Math.sin((t - a) / (b - a) * Math.PI) ** 2;
+    p.w *= 1 + (w - 1) * k; p.h *= 1 + (h - 1) * k;
+  };
 
   /* 关键帧: [秒, 姿态, 到达该帧的缓动]。最后一帧必须等于第一帧（角度可差 360）。 */
   const X = {
@@ -50,9 +56,9 @@
     listening: {
       label: '聆听', group: 'mood', dur: 4, blinks: [2.05],
       keys: [
-        [0, { ...PILL, yaw: 20, pitch: 10, roll: -13 }], [1.7, { ...PILL, yaw: 23, pitch: 12, roll: -15 }, 'sine'],
-        [2.15, { ...PILL, yaw: -20, pitch: 10, roll: 13 }, 'back'], [3.6, { ...PILL, yaw: -23, pitch: 12, roll: 15 }, 'sine'],
-        [4, { ...PILL, yaw: 20, pitch: 10, roll: -13 }, 'io'],
+        [0, { yaw: 20, pitch: 10, roll: -13 }], [1.7, { yaw: 23, pitch: 12, roll: -15 }, 'sine'],
+        [2.15, { yaw: -20, pitch: 10, roll: 13 }, 'back'], [3.6, { yaw: -23, pitch: 12, roll: 15 }, 'sine'],
+        [4, { yaw: 20, pitch: 10, roll: -13 }, 'io'],
       ],
     },
     thinking: {
@@ -66,9 +72,9 @@
     speaking: {
       label: '说话', group: 'mood', dur: 3.2, blinks: [1.5],
       keys: [
-        [0, { ...PILL, yaw: -13, pitch: 4 }], [.8, { ...PILL, yaw: -4, pitch: 10, roll: 4 }, 'sine'],
-        [1.6, { ...PILL, yaw: 14, pitch: 3 }, 'sine'], [2.4, { ...PILL, yaw: 5, pitch: 10, roll: -4 }, 'sine'],
-        [3.2, { ...PILL, yaw: -13, pitch: 4 }, 'sine'],
+        [0, { yaw: -13, pitch: 4 }], [.8, { yaw: -4, pitch: 10, roll: 4 }, 'sine'],
+        [1.6, { yaw: 14, pitch: 3 }, 'sine'], [2.4, { yaw: 5, pitch: 10, roll: -4 }, 'sine'],
+        [3.2, { yaw: -13, pitch: 4 }, 'sine'],
       ],
       live: (p, t) => {
         const v = Math.abs(wave(t, .8)) * .6 + Math.abs(wave(t, .64, .2)) * .4;
@@ -98,8 +104,8 @@
       label: '惊讶', group: 'mood', dur: 2.8, blinks: [2.35],
       keys: [
         [0, { yaw: 14, pitch: 4 }], [.45, { yaw: 14, pitch: -4, sq: .86, y: -.14 }, 'sine'],
-        [.7, { yaw: 8, pitch: 14, sq: 1.1, y: .26, w: .26, h: .31, gap: .4 }, 'out'],
-        [1, { yaw: 8, pitch: 10, w: .26, h: .31, gap: .4 }, 'io'], [2.1, { yaw: 6, pitch: 10, w: .26, h: .31, gap: .4 }, 'sine'],
+        [.7, { yaw: 8, pitch: 14, sq: 1.1, y: .26, w: .29, h: .29, gap: .4 }, 'out'],
+        [1, { yaw: 8, pitch: 10, w: .29, h: .29, gap: .4 }, 'io'], [2.1, { yaw: 6, pitch: 10, w: .29, h: .29, gap: .4 }, 'sine'],
         [2.5, { yaw: 14, pitch: 4 }, 'io'], [2.8, { yaw: 14, pitch: 4 }],
       ],
     },
@@ -144,18 +150,20 @@
     'loading-spin': {
       label: '转身', group: 'loading', dur: 2.4, blinks: [2.0],
       keys: [
-        [0, { ...PILL, yaw: -18, pitch: 8 }], [.3, { ...PILL, yaw: -32, pitch: 5, sq: .93, y: -.07 }, 'sine'],
-        [1.35, { ...PILL, yaw: 350, pitch: 8, sq: 1 }, 'io'], [1.7, { ...PILL, yaw: 342, pitch: 8 }, 'sine'],
-        [2.4, { ...PILL, yaw: 342, pitch: 8 }],
+        [0, { yaw: -18, pitch: 8 }], [.3, { yaw: -32, pitch: 5, sq: .93, y: -.07 }, 'sine'],
+        [1.35, { yaw: 350, pitch: 8, sq: 1 }, 'io'], [1.7, { yaw: 342, pitch: 8 }, 'sine'],
+        [2.4, { yaw: 342, pitch: 8 }],
       ],
+      live: (p, t) => stretch(p, t, .3, 1.35, .72, 1.3),
     },
     'loading-flip': {
       label: '翻跟头', group: 'loading', dur: 2, blinks: [1.72],
       keys: [
-        [0, { ...PILL, yaw: 16, pitch: 6 }], [.3, { ...PILL, yaw: 16, pitch: -10, sq: .82, y: -.18 }, 'sine'],
-        [.72, { ...PILL, yaw: 16, pitch: 190, sq: 1.05, y: .3 }, 'out'], [1.1, { ...PILL, yaw: 16, pitch: 358, sq: .86, y: -.14 }, 'in'],
-        [1.42, { ...PILL, yaw: 16, pitch: 366 }, 'back'], [2, { ...PILL, yaw: 16, pitch: 366 }],
+        [0, { yaw: 16, pitch: 6 }], [.3, { yaw: 16, pitch: -10, sq: .82, y: -.18 }, 'sine'],
+        [.72, { yaw: 16, pitch: 190, sq: 1.05, y: .3 }, 'out'], [1.1, { yaw: 16, pitch: 358, sq: .86, y: -.14 }, 'in'],
+        [1.42, { yaw: 16, pitch: 366 }, 'back'], [2, { yaw: 16, pitch: 366 }],
       ],
+      live: (p, t) => stretch(p, t, .3, 1.1, .72, 1.3),
     },
     'loading-roll': {
       label: '滚动', group: 'loading', dur: 3.2, blinks: [],
@@ -176,7 +184,7 @@
       live: (p, t) => {
         const a = t / 2.4 * Math.PI * 2;
         p.yaw = 32 * Math.sin(a); p.pitch = 4 + 24 * Math.cos(a); p.roll = -7 * Math.sin(a);
-        p.ex = .07 * Math.sin(a); p.ey = .06 * Math.cos(a); p.w = .19; p.h = .21; p.gap = .32;
+        p.ex = .07 * Math.sin(a); p.ey = .06 * Math.cos(a); p.w = p.h = .2; p.gap = .32;
       },
     },
   };
