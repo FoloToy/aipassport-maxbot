@@ -1,5 +1,5 @@
 /*! MaxBot — AI Passport 圆角立方体表情。零依赖，WebGL2。
- *  <max-bot expression="loading-spin" theme="auto|light|dark" skin="solid|line" follow></max-bot>
+ *  <max-bot expression="loading-spin" theme="auto|light|dark" skin="solid|line|flat" follow></max-bot>
  *  所有动画都是时间的纯函数 pose(name, t)，所以既能实时播放，也能逐帧导出且首尾无缝。
  */
 (function () {
@@ -16,6 +16,7 @@
     yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, s: 1, sq: 1,
     w: .225, h: .235, gap: .37, ex: 0, ey: 0, tilt: 0, bend: 0,
     oL: 1, oR: 1, zL: 1, zR: 1, warn: 0,
+    dS: 0, dE: 1, glow: .7, // 仅平面款：描边起止（0–1）、背后绿光强度
   };
   const KEYS = Object.keys(BASE);
   const PILL = { w: .165, h: .33 };
@@ -180,6 +181,15 @@
     },
   };
 
+  /* 平面款专用：复刻 vibe-coding 开屏的描边动画，并补上收笔使其可循环 */
+  X['loading-draw'] = {
+    label: '描边', group: 'loading', skin: 'flat', dur: 3.6, still: 1.8, blinks: [1.5, 1.8],
+    keys: [
+      [0, { dS: 0, dE: 0 }], [1.1, { dS: 0, dE: 1 }, 'out'], [2.6, { dS: 0, dE: 1 }], [3.6, { dS: 1, dE: 1 }, 'io'],
+    ],
+    live: (p, t) => { p.y += .06 * wave(t, 3.6); },
+  };
+
   function sample(name, t) {
     const x = X[name] || X.idle, ks = x.keys;
     t = ((t % x.dur) + x.dur) % x.dur;
@@ -188,6 +198,7 @@
     const k = E[b[2] || 'linear'](Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
     const A = { ...BASE, ...a[1] }, B = { ...BASE, ...b[1] }, p = {};
     for (const q of KEYS) p[q] = A[q] + (B[q] - A[q]) * k;
+    p.glow = .72 + .28 * wave(t, x.dur);
     if (x.live) x.live(p, t);
     for (const at of x.blinks) {
       const d = Math.abs(t - at) / .11;
@@ -206,6 +217,11 @@
     line: {
       light: { lo: '#cfdad2', mid: '#eef3ef', hi: '#ffffff', eye: '#09b96b', line: '#16251d', lw: .085, glow: 0, shadow: '#16251d', sa: .16 },
       dark: { lo: '#0a0c0b', mid: '#161a18', hi: '#3a433e', eye: '#20e47c', line: '#f5f6f2', lw: .085, glow: .16, shadow: '#20e47c', sa: .1 },
+    },
+    // 与网站开屏 SVG 同值：线宽 17/163，框内透明
+    flat: {
+      light: { mid: null, eye: '#09b96b', line: '#16251d', lw: .104 },
+      dark: { mid: null, eye: '#09b96b', line: '#f5f6f2', lw: .104 },
     },
   };
 
@@ -320,8 +336,9 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2
     const w = canvas.width, h = canvas.height, c2 = canvas.getContext('2d');
     if (!w || !h) return;
     const c = (SKINS[skin] || SKINS.solid)[theme === 'dark' ? 'dark' : 'light'];
-    const r = renderer(), gl = r.gl;
     c2.clearRect(0, 0, w, h);
+    if (skin === 'flat') return flat(c2, w, h, p, c);
+    const r = renderer(), gl = r.gl;
     if (!gl) return flat(c2, w, h, p, c);
     if (r.cv.width < w || r.cv.height < h) { r.cv.width = Math.max(r.cv.width, w); r.cv.height = Math.max(r.cv.height, h); }
     const u = r.u, k = p.s * (c.lw ? .95 : 1), wide = 1 / Math.sqrt(p.sq);
@@ -342,16 +359,43 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2
     c2.drawImage(r.cv, 0, r.cv.height - h, w, h, 0, 0, w, h);
   }
 
-  /* 没有 WebGL2 时退回平面 logo */
+  /* 平面款（也是没有 WebGL2 时的后备）：圆角方框不转，转头变成眼睛在框内滑动，
+   * 转满半圈时眼睛正好滑出框外，再从另一侧进来 */
   function flat(g, w, h, p, c) {
-    const k = h / 3.56;
-    g.save(); g.translate(w / 2 + p.x * k, h / 2 - p.y * k); g.rotate(-p.roll * Math.PI / 180); g.scale(k * p.s, k * p.s);
-    g.fillStyle = c.mid; g.strokeStyle = c.line; g.lineWidth = c.lw || .01;
-    g.beginPath(); g.roundRect(-1, -1, 2, 2, .48); g.fill(); g.stroke();
-    g.fillStyle = c.eye;
+    const k = h / 3.56, D = Math.PI / 180, r = .478;
+    const turn = a => (a - 360 * Math.round(a / 360)) / 100; // 180° → 1.8，超出框外
+    const mixHex = (a, b, m) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(255 * (v + (B[i] - v) * m))).join()})`; };
+    const eye = mixHex(c.eye, '#ff7a45', p.warn);
+    const box = () => { g.beginPath(); g.roundRect(-1, -1, 2, 2, r); };
+    g.save();
+    g.translate(w / 2, h / 2); g.scale(k, k);
+    const cx = p.x + .07 * Math.sin(p.yaw * D), cy = -p.y - .05 * Math.sin(p.pitch * D);
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, 1.5), a = p.glow * (1 - p.warn);
+    for (const [at, v] of [[0, .16], [.35, .1], [.65, .035], [1, 0]]) gr.addColorStop(at, `rgba(32,228,124,${v * a})`);
+    g.fillStyle = gr; g.fillRect(-1.78, -1.78, 3.56, 3.56);
+    g.translate(cx, cy); g.rotate(-p.roll * D);
+    g.scale(p.s / Math.sqrt(p.sq), p.s * p.sq);
+    if (c.mid) { box(); g.fillStyle = c.mid; g.fill(); }
+    g.save(); box(); g.clip();
+    g.fillStyle = g.strokeStyle = eye; g.lineCap = g.lineJoin = 'round';
     for (const s of [-1, 1]) {
-      const eh = Math.max(p.h * (s < 0 ? p.oL : p.oR), .035);
-      g.beginPath(); g.roundRect(s * p.gap - p.w + Math.sin(p.yaw * .0175) * .4, -eh - Math.sin(p.pitch * .0175) * .4, p.w * 2, eh * 2, Math.min(p.w, eh)); g.fill();
+      const z = s < 0 ? p.zL : p.zR, eh = Math.max(p.h * (s < 0 ? p.oL : p.oR), .045);
+      g.save();
+      g.translate(s * p.gap - p.ex + turn(p.yaw), p.ey - turn(p.pitch));
+      g.rotate(-p.tilt * s * D); g.scale(z, z); g.beginPath();
+      if (Math.abs(p.bend) > .3) {
+        const m = Math.max(.01, p.w - eh * Math.max(0, 1 - Math.abs(p.bend)));
+        for (let i = 0; i <= 16; i++) { const x = m * (i / 8 - 1); g.lineTo(x, p.bend * (x * x - m * m / 2)); }
+        g.lineWidth = eh * 2; g.stroke();
+      } else { g.roundRect(-p.w, -eh, p.w * 2, eh * 2, Math.min(p.w, eh)); g.fill(); }
+      g.restore();
+    }
+    g.restore();
+    const len = p.dE - p.dS;
+    if (c.lw && len > .002) {
+      const P = 8 * (1 - r) + 2 * Math.PI * r;
+      if (len < .999) { g.setLineDash([len * P, P * 2]); g.lineDashOffset = -p.dS * P; g.lineCap = 'round'; }
+      box(); g.strokeStyle = c.line; g.lineWidth = c.lw; g.stroke();
     }
     g.restore();
   }
@@ -412,7 +456,7 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2
       if (this._t0 == null) this._t0 = now;
       const t = Math.max(0, now - this._t0);
       // 减弱动态效果：停在代表姿势，不旋转不跳动
-      const p = sample(name, calm.matches ? 0 : t);
+      const p = sample(name, calm.matches ? X[name].still || 0 : t);
       if (this._from) {
         const k = calm.matches ? 1 : Math.min(1, t / .4), e = E.io(k), f = this._from;
         for (const q of KEYS) {
@@ -433,8 +477,11 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2
   if (!customElements.get('max-bot')) customElements.define('max-bot', MaxBot);
 
   window.MaxBot = {
-    expressions: Object.entries(X).map(([name, x]) => ({ name, label: x.label, group: x.group, duration: x.dur })),
+    expressions: Object.entries(X).map(([name, x]) => ({ name, label: x.label, group: x.group, duration: x.dur, skin: x.skin })),
     pose: sample,
-    renderFrame(canvas, { expression = 'idle', t = 0, theme = 'light', skin = 'solid' } = {}) { draw(canvas, sample(expression, t), theme, skin); },
+    renderFrame(canvas, { expression = 'idle', t = 0, theme = 'light', skin = 'solid', glow = true } = {}) {
+      const p = sample(expression, t); if (!glow) p.glow = 0; // glow 只影响平面款
+      draw(canvas, p, theme, skin);
+    },
   };
 })();

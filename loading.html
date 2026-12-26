@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AI Passport 加载中</title>
-<!-- 参数：?theme=light|dark（默认跟随系统） &motion=spin|flip|roll|orbit &skin=solid|line -->
+<!-- 参数：?theme=light|dark（默认跟随系统） &motion=spin|flip|roll|orbit|draw（draw 仅平面款） &skin=solid|line|flat -->
 <style>
   html,body{height:100%;margin:0}
   body{display:grid;place-items:center;background:#f5f7f4;color:#16251d;font-family:system-ui,-apple-system,"PingFang SC",sans-serif}
@@ -14,6 +14,11 @@
   h1{margin:12px 0 0;font-size:21px;font-weight:600;letter-spacing:.12em}
   p{margin:14px 0 0;font-size:14px;color:#53675b}
   .dark p{color:#a6afa9}
+  .dots{display:flex;justify-content:center;gap:8px;margin-top:24px}
+  .dots i{width:5px;height:5px;border-radius:50%;background:#09b96b;animation:dot 1.4s ease-in-out infinite}
+  .dots i:nth-child(2){animation-delay:.16s}.dots i:nth-child(3){animation-delay:.32s}
+  @keyframes dot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+  @media(prefers-reduced-motion:reduce){.dots i{animation:none}}
 </style>
 <script>
   const q = new URLSearchParams(location.search), m = matchMedia('(prefers-color-scheme: dark)');
@@ -27,13 +32,14 @@
   <script>
     { // 先设好属性再挂载，第一帧就是指定的动作
       const b = document.createElement('max-bot');
-      b.setAttribute('expression', 'loading-' + (q.get('motion') || 'spin'));
+      b.setAttribute('expression', 'loading-' + (q.get('motion') || (q.get('skin') === 'flat' ? 'draw' : 'spin')));
       b.setAttribute('skin', q.get('skin') || 'solid');
       document.currentScript.replaceWith(b);
     }
   </script>
   <h1>灵感，即将亮起</h1>
   <p>正在唤醒你的创作空间…</p>
+  <i class="dots" aria-hidden="true"><i></i><i></i><i></i></i>
 </main>
 </body>
 </html>
