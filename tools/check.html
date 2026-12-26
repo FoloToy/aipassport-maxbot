@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><pre id="o"></pre><script src="../src/maxbot.js"></script><script>
+// 检查每段动画首尾相接，且按 60fps 播放时相邻帧没有跳变
+const A=['yaw','pitch','roll'],out=[];
+for(const e of MaxBot.expressions){let w=['',0];const n=Math.round(e.duration*60),lim={yaw:24,pitch:24,roll:9,x:.05,y:.09,s:.08,sq:.06,w:.03,h:.06,gap:.03,bend:1,tilt:6,zL:.08,zR:.08,ey:.03,warn:1.1,dS:.1,dE:.1};
+for(let i=0;i<n;i++){const a=MaxBot.pose(e.name,i/60),b=MaxBot.pose(e.name,(i+1)%n/60);
+for(const k in lim){let d=b[k]-a[k];if(A.includes(k))d-=360*Math.round(d/360);if(k[0]=='d')d-=Math.round(d);const r=Math.abs(d)/lim[k];if(r>w[1])w=[k+'@'+(i/60).toFixed(2)+' '+d.toFixed(3),r]}}
+if(w[1]>1)out.push(e.name+' '+w[0])}
+o.textContent='CHECK '+MaxBot.expressions.length+' 段; '+(out.join(' | ')||'全部连续')+' END';
+</script>

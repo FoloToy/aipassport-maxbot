@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}</style>
 <title>MaxBot 表情与加载动画</title>
-<meta name="claude:search" content="AI Passport 机器人 MaxBot 的表情和加载动画预览。圆角立方体、绿色眼睛，可切换立体实心、立体描边和平面三种外观，并排查看浅色与深色加载画面，点选十一种表情。">
+<meta name="claude:search" content="AI Passport 机器人 MaxBot 的表情和加载动画预览。圆角立方体、绿色眼睛，可切换立体实心、立体描边和平面三种外观，并排查看浅色与深色加载画面，点选二十四种表情。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* 布局：顶部两块并排的真实加载画面（浅/深），下面是表情墙，点选后在大图里播放 */
@@ -30,8 +30,8 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .screen max-bot{width:min(260px,100%)}
 .screen b{font-size:20px;font-weight:600;letter-spacing:.12em;margin-top:10px}
 .screen span{font-size:14px;margin-top:10px;color:#53675b}.screen.d span{color:#a6afa9}
-.mood{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:center}
-.stage{background:var(--panel);border-radius:20px;display:grid;place-items:center;padding:16px;aspect-ratio:1;max-width:100%}
+.mood{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+.stage{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);z-index:1;background:var(--panel);border-radius:20px;display:grid;place-items:center;padding:16px;aspect-ratio:1;max-width:100%}
 .stage max-bot{width:min(380px,100%)}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .grid button{display:grid;justify-items:center;padding:4px 4px 10px;border-radius:14px;line-height:1.4}
@@ -43,7 +43,7 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
 .dots i:nth-child(2){animation-delay:.16s}.dots i:nth-child(3){animation-delay:.32s}
 @keyframes dot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}}
-@media(max-width:720px){.mood{grid-template-columns:minmax(0,1fr)}.screen{padding:28px 8px 32px}.screen b{font-size:15px;letter-spacing:.06em}.screen span{font-size:12px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.mood{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:auto;padding:4px;top:env(safe-area-inset-top,0px)}.stage max-bot{width:200px}.screen{padding:28px 8px 32px}.screen b{font-size:15px;letter-spacing:.06em}.screen span{font-size:12px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 <div class="wrap">
   <header>
@@ -94,7 +94,12 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
     dS: 0, dE: 1, glow: .7, // 仅平面款：描边起止（0–1）、背后绿光强度
   };
   const KEYS = Object.keys(BASE);
-  // 静止时眼睛一律是正圆；只在快速动作途中用 stretch() 临时拉长，停下就回到圆形
+  // 眼型库：圆眼是主角，每段动画从圆眼出发、回到圆眼，中间借这些形状表达情绪
+  const TALL = { w: .16, h: .34 };              // 竖长：好奇、专注听
+  const WIDE = { w: .29, h: .17 };              // 扁宽：用力、落地
+  const SLIT = { w: .25, h: .08 };              // 眯缝：怀疑、得意
+  const DOT = { w: .11, h: .11, gap: .3 };      // 小圆点：发呆、紧张
+  const BIG = { w: .29, h: .29, gap: .4 };      // 大圆：惊喜
   const SMALL = { w: .16, h: .16, gap: .32 };
   const SMILE = { w: .2, h: .062, bend: 4, ey: .04 };
   const SHUT = { w: .19, h: .05, bend: -2.2, ey: -.06 };
@@ -118,30 +123,35 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
   /* 关键帧: [秒, 姿态, 到达该帧的缓动]。最后一帧必须等于第一帧（角度可差 360）。 */
   const X = {
     idle: {
-      label: '待机', group: 'mood', dur: 8, blinks: [1.5, 4.4, 6.9],
+      label: '待机', group: 'mood', dur: 10, blinks: [1.3, 5.0, 9.4],
       keys: [
-        [0, { yaw: -16, pitch: 7 }], [1.3, { yaw: -16, pitch: 7 }],
-        [1.8, { yaw: 20, pitch: 9, roll: -4 }, 'back'], [3.2, { yaw: 20, pitch: 9, roll: -4 }],
-        [3.7, { yaw: 9, pitch: -12 }, 'back'], [5, { yaw: 9, pitch: -12 }],
-        [5.5, { yaw: -26, pitch: 4, roll: 5 }, 'back'], [6.7, { yaw: -26, pitch: 4, roll: 5 }],
-        [7.2, { yaw: -16, pitch: 7 }, 'back'], [8, { yaw: -16, pitch: 7 }],
+        [0, { yaw: -16, pitch: 7 }], [1.5, { yaw: -16, pitch: 7 }],
+        [2, { ...TALL, yaw: 22, pitch: 11, roll: -7 }, 'back'], [3.3, { ...TALL, yaw: 24, pitch: 12, roll: -8 }, 'sine'],
+        [3.8, { yaw: 9, pitch: -12 }, 'back'], [5.2, { yaw: 9, pitch: -12 }],
+        [5.7, { ...WIDE, yaw: -26, pitch: 3, roll: 6 }, 'back'], [6.8, { ...WIDE, yaw: -28, pitch: 3, roll: 7 }, 'sine'],
+        [7.3, { ...TALL, yaw: -6, pitch: 20 }, 'back'], [8.3, { ...TALL, yaw: 4, pitch: 20 }, 'sine'],
+        [8.9, { yaw: -16, pitch: 7 }, 'back'], [10, { yaw: -16, pitch: 7 }],
       ],
-      live: (p, t) => { p.y += .025 * wave(t, 4); },
+      live: (p, t) => { p.y += .025 * wave(t, 5); },
     },
     listening: {
-      label: '聆听', group: 'mood', dur: 4, blinks: [2.05],
+      label: '聆听', group: 'mood', dur: 4.8, blinks: [2.3],
       keys: [
-        [0, { yaw: 20, pitch: 10, roll: -13 }], [1.7, { yaw: 23, pitch: 12, roll: -15 }, 'sine'],
-        [2.15, { yaw: -20, pitch: 10, roll: 13 }, 'back'], [3.6, { yaw: -23, pitch: 12, roll: 15 }, 'sine'],
-        [4, { yaw: 20, pitch: 10, roll: -13 }, 'io'],
+        [0, { yaw: 20, pitch: 10, roll: -13 }], [.5, { yaw: 20, pitch: 10, roll: -13 }],
+        [.8, { ...TALL, yaw: 24, pitch: 13, roll: -17 }, 'back'], [2, { ...TALL, yaw: 25, pitch: 13, roll: -18 }, 'sine'],
+        [2.5, { yaw: -20, pitch: 10, roll: 13 }, 'back'], [2.9, { yaw: -20, pitch: 10, roll: 13 }],
+        [3.2, { ...TALL, yaw: -24, pitch: 13, roll: 17 }, 'back'], [4.3, { ...TALL, yaw: -25, pitch: 13, roll: 18 }, 'sine'],
+        [4.8, { yaw: 20, pitch: 10, roll: -13 }, 'io'],
       ],
     },
     thinking: {
-      label: '思考', group: 'mood', dur: 4.8, blinks: [2.35],
+      label: '思考', group: 'mood', dur: 6, blinks: [2.35, 5.6],
       keys: [
-        [0, { ...SMALL, yaw: 30, pitch: 24, roll: -8 }], [1.9, { ...SMALL, yaw: 36, pitch: 27, roll: -10 }, 'sine'],
-        [2.5, { ...SMALL, yaw: -30, pitch: 24, roll: 8 }, 'io'], [4.2, { ...SMALL, yaw: -36, pitch: 27, roll: 10 }, 'sine'],
-        [4.8, { ...SMALL, yaw: 30, pitch: 24, roll: -8 }, 'io'],
+        [0, { ...SMALL, yaw: 30, pitch: 24, roll: -8 }], [1.1, { ...SMALL, yaw: 35, pitch: 27, roll: -10 }, 'sine'],
+        [1.4, { w: .11, h: .23, gap: .3, yaw: 35, pitch: 27, roll: -10 }, 'back'], [2.1, { w: .11, h: .23, gap: .3, yaw: 33, pitch: 26, roll: -10 }],
+        [2.7, { ...SMALL, yaw: -30, pitch: 24, roll: 8 }, 'io'], [3.7, { ...SMALL, yaw: -35, pitch: 27, roll: 10 }, 'sine'],
+        [4, { ...SLIT, gap: .32, yaw: -20, pitch: 6, roll: 6 }, 'io'], [5.1, { ...SLIT, gap: .32, yaw: 14, pitch: 4, roll: -4 }, 'sine'],
+        [6, { ...SMALL, yaw: 30, pitch: 24, roll: -8 }, 'io'],
       ],
     },
     speaking: {
@@ -153,7 +163,7 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
       ],
       live: (p, t) => {
         const v = Math.abs(wave(t, .8)) * .6 + Math.abs(wave(t, .64, .2)) * .4;
-        p.sq *= .965 + .07 * v; p.y += .05 * v; p.h *= .86 + .2 * v;
+        p.sq *= .965 + .07 * v; p.y += .05 * v; p.h *= .72 + .62 * v; p.w *= 1.12 - .32 * v;
       },
     },
     happy: {
@@ -204,7 +214,7 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
       label: '完成', group: 'mood', dur: 2.8, blinks: [],
       keys: [
         [0, { yaw: -14, pitch: 6 }], [.35, { yaw: -26, pitch: -4, sq: .84, y: -.16 }, 'sine'],
-        [.95, { ...SMILE, yaw: 346, pitch: 8, y: .3, sq: 1.05 }, 'out'],
+        [.95, { ...SMILE, yaw: 346, pitch: 8, y: .3, sq: 1.05 }, 'sine'],
         [1.2, { ...SMILE, yaw: 346, pitch: 4, y: -.1, sq: .9 }, 'in'], [1.45, { ...SMILE, yaw: 346, pitch: 8 }, 'back'],
         [2.4, { ...SMILE, yaw: 346, pitch: 8 }], [2.8, { yaw: 346, pitch: 6 }, 'io'],
       ],
@@ -221,6 +231,132 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
       })(),
     },
 
+    greeting: {
+      label: '打招呼', group: 'mood', dur: 3, blinks: [],
+      keys: [
+        [0, { yaw: -10, pitch: 6 }], [.3, { ...WIDE, yaw: -10, pitch: -6, sq: .88, y: -.12 }, 'sine'],
+        [.6, { ...TALL, yaw: 0, pitch: 14, y: .22, sq: 1.06 }, 'out'], [.9, { ...SMILE, yaw: 8, pitch: 8, roll: -18 }, 'sine'],
+        [1.2, { ...SMILE, yaw: -4, pitch: 8, roll: 14 }, 'sine'], [1.5, { ...SMILE, yaw: 8, pitch: 8, roll: -16 }, 'sine'],
+        [1.8, { ...SMILE, yaw: 0, pitch: 8, roll: 0 }, 'sine'], [2.3, { ...SMILE, yaw: 0, pitch: 8 }], [2.7, { yaw: -10, pitch: 6 }, 'back'], [3, { yaw: -10, pitch: 6 }],
+      ],
+    },
+    agree: {
+      label: '点头', group: 'mood', dur: 2.6, blinks: [2.2],
+      keys: [
+        [0, { yaw: 12, pitch: 6 }], [.25, { ...TALL, yaw: 12, pitch: 20 }, 'sine'],
+        [.5, { ...WIDE, yaw: 12, pitch: -22, y: -.1 }, 'io'], [.8, { ...TALL, yaw: 12, pitch: 16, y: .05 }, 'io'],
+        [1.05, { ...WIDE, yaw: 12, pitch: -20, y: -.1 }, 'io'], [1.35, { ...SMILE, yaw: 12, pitch: 8 }, 'back'],
+        [1.75, { ...SMILE, yaw: 12, pitch: 8 }], [2, { yaw: 12, pitch: 6 }, 'io'], [2.6, { yaw: 12, pitch: 6 }],
+      ],
+    },
+    disagree: {
+      label: '摇头', group: 'mood', dur: 2.6, blinks: [],
+      keys: [
+        [0, { yaw: 0, pitch: 5 }], [.25, { ...SLIT, yaw: -32, pitch: 2, roll: 4 }, 'sine'], [.6, { ...SLIT, yaw: 32, pitch: 2, roll: -4 }, 'sine'],
+        [.95, { ...SLIT, yaw: -30, pitch: 0, roll: 4 }, 'sine'], [1.3, { ...SLIT, yaw: 26, pitch: -2, roll: -3 }, 'sine'],
+        [1.6, { ...SLIT, yaw: 0, pitch: -6 }, 'sine'], [2, { ...SLIT, yaw: 0, pitch: -6 }], [2.3, { yaw: 0, pitch: 5 }, 'back'], [2.6, { yaw: 0, pitch: 5 }],
+      ],
+    },
+    curious: {
+      label: '好奇', group: 'mood', dur: 4, blinks: [1.95],
+      keys: [
+        [0, { yaw: -12, pitch: 6 }], [.4, { ...TALL, yaw: 26, pitch: 14, roll: -20, s: 1.08, zL: 1.15, zR: .8 }, 'back'],
+        [1.7, { ...TALL, yaw: 28, pitch: 15, roll: -22, s: 1.08, zL: 1.15, zR: .8 }, 'sine'],
+        [2.15, { ...TALL, yaw: -26, pitch: -8, roll: 18, s: 1.08, zL: .8, zR: 1.15 }, 'back'],
+        [3.2, { ...TALL, yaw: -28, pitch: -10, roll: 20, s: 1.08, zL: .8, zR: 1.15 }, 'sine'],
+        [3.6, { yaw: -12, pitch: 6 }, 'back'], [4, { yaw: -12, pitch: 6 }],
+      ],
+    },
+    excited: {
+      label: '兴奋', group: 'mood', dur: 2.4, blinks: [],
+      keys: [
+        [0, { ...BIG, yaw: -10, pitch: 6 }], [.2, { ...WIDE, yaw: -14, pitch: -4, sq: .82, y: -.18 }, 'sine'],
+        [.45, { ...TALL, yaw: -4, pitch: 14, sq: 1.1, y: .28, roll: 8 }, 'out'], [.7, { ...WIDE, yaw: 10, pitch: -2, sq: .82, y: -.18 }, 'in'],
+        [.95, { ...TALL, yaw: 4, pitch: 14, sq: 1.1, y: .28, roll: -8 }, 'out'], [1.2, { ...WIDE, yaw: -14, pitch: -2, sq: .8, y: -.18 }, 'in'],
+        [1.65, { ...SMILE, yaw: 180, pitch: 10, sq: 1.06, y: .28 }, 'sine'], [2, { ...SMILE, yaw: 350, pitch: 4, sq: .88, y: -.12 }, 'sine'],
+        [2.4, { ...BIG, yaw: 350, pitch: 6 }, 'back'],
+      ],
+    },
+    shy: {
+      label: '害羞', group: 'mood', dur: 4, blinks: [2.5],
+      keys: [
+        [0, { ...SMALL, yaw: 26, pitch: -16, roll: 9, s: .92 }], [.9, { ...SMALL, yaw: 30, pitch: -18, roll: 11, s: .9 }, 'sine'],
+        [1.2, { ...SMALL, yaw: -4, pitch: 2, roll: 7, s: .92, ey: -.02 }, 'back'], [1.7, { ...SMALL, yaw: -4, pitch: 2, roll: 7, s: .92, ey: -.02 }],
+        [2, { ...SMILE, w: .15, yaw: 26, pitch: -16, roll: 10, s: .9 }, 'io'], [2.3, { ...SMILE, w: .15, yaw: 20, pitch: -16, roll: 13, s: .9 }, 'sine'],
+        [2.6, { ...SMILE, w: .15, yaw: 30, pitch: -16, roll: 7, s: .9 }, 'sine'], [2.9, { ...SMILE, w: .15, yaw: 20, pitch: -16, roll: 13, s: .9 }, 'sine'],
+        [3.4, { ...SMALL, yaw: 26, pitch: -16, roll: 9, s: .92 }, 'io'], [4, { ...SMALL, yaw: 26, pitch: -16, roll: 9, s: .92 }],
+      ],
+    },
+    angry: {
+      label: '生气', group: 'mood', dur: 3, blinks: [],
+      keys: (() => {
+        const a = { w: .25, h: .13, tilt: 24, pitch: -6 };
+        return [
+          [0, { yaw: 0, pitch: 2 }], [.3, { ...a, yaw: 0, sq: .88, y: -.12, s: 1.04 }, 'back'],
+          [1.5, { ...a, yaw: 0, sq: .86, y: -.14, s: 1.06 }], [1.75, { ...a, yaw: 0, pitch: -14, sq: 1.08, y: .16, h: .09 }, 'out'],
+          [1.95, { ...a, yaw: 0, pitch: -10, sq: .84, y: -.18 }, 'in'], [2.5, { ...a, yaw: 0, sq: .95, y: -.05 }, 'back'], [3, { yaw: 0, pitch: 2 }, 'io'],
+        ];
+      })(),
+      live: (p, t) => { if (t > .3 && t < 1.5) { const k = Math.sin((t - .3) / 1.2 * Math.PI); p.x += .035 * k * wave(t, .1); p.roll += 2.5 * k * wave(t, .14); } },
+    },
+    sad: {
+      label: '难过', group: 'mood', dur: 4.4, blinks: [2.3],
+      keys: [
+        [0, { w: .2, h: .17, tilt: -22, yaw: -14, pitch: -14, roll: 6, y: -.1, sq: .95 }],
+        [1.4, { w: .2, h: .14, tilt: -26, yaw: -18, pitch: -20, roll: 9, y: -.16, sq: .91 }, 'sine'],
+        [2.1, { w: .2, h: .21, tilt: -20, yaw: 12, pitch: 6, roll: -5, y: -.08, sq: .97 }, 'io'],
+        [2.9, { w: .2, h: .21, tilt: -20, yaw: 14, pitch: 6, roll: -6, y: -.08, sq: .97 }],
+        [4.4, { w: .2, h: .17, tilt: -22, yaw: -14, pitch: -14, roll: 6, y: -.1, sq: .95 }, 'io'],
+      ],
+    },
+    dizzy: {
+      label: '晕', group: 'mood', dur: 3.2, blinks: [],
+      keys: [[0, {}], [3.2, {}]],
+      live: (p, t) => {
+        const a = t / 1.6 * Math.PI * 2, b = t / 3.2 * Math.PI * 2;
+        p.yaw = 22 * Math.sin(a); p.pitch = 14 * Math.cos(a); p.roll = 16 * Math.sin(b) + 6 * Math.cos(a);
+        p.x = .1 * Math.sin(b); p.zL = 1 + .38 * Math.sin(a); p.zR = 1 - .38 * Math.sin(a);
+        p.oL = .75 + .25 * Math.cos(a); p.oR = .75 - .25 * Math.cos(a); p.sq = 1 + .04 * Math.sin(a * 2);
+      },
+    },
+    smug: {
+      label: '得意', group: 'mood', dur: 3.6, blinks: [],
+      keys: [
+        [0, { yaw: -14, pitch: 6 }], [.45, { ...SLIT, h: .1, yaw: 24, pitch: 16, roll: 10, tilt: 6 }, 'back'],
+        [1.3, { ...SLIT, h: .1, yaw: 28, pitch: 18, roll: 12, tilt: 6 }, 'sine'],
+        [1.6, { ...SLIT, h: .1, yaw: 28, pitch: 18, roll: 12, tilt: 6, oL: 2.3, y: .06 }, 'back'], [2, { ...SLIT, h: .1, yaw: 28, pitch: 18, roll: 12, tilt: 6, oL: 2.3 }],
+        [2.3, { ...SLIT, h: .1, yaw: 26, pitch: 16, roll: 10, tilt: 6 }, 'io'], [2.8, { ...SLIT, h: .1, yaw: 26, pitch: 16, roll: 10, tilt: 6 }],
+        [3.3, { yaw: -14, pitch: 6 }, 'back'], [3.6, { yaw: -14, pitch: 6 }],
+      ],
+    },
+    yawn: {
+      label: '打哈欠', group: 'mood', dur: 4.2, blinks: [3.75],
+      keys: [
+        [0, { yaw: 12, pitch: 2 }], [.7, { ...WIDE, h: .1, yaw: 12, pitch: -8, y: -.08, sq: .94 }, 'sine'],
+        [1.6, { ...SHUT, bend: 2.4, ey: 0, yaw: 6, pitch: 24, y: .1, sq: 1.13 }, 'io'], [2.3, { ...SHUT, bend: 2.4, ey: 0, yaw: 6, pitch: 26, roll: 5, y: .12, sq: 1.15 }, 'sine'],
+        [2.9, { ...SLIT, yaw: 12, pitch: -14, roll: -5, y: -.14, sq: .9 }, 'io'], [3.4, { ...SLIT, yaw: 12, pitch: -12, roll: -5, y: -.12, sq: .92 }],
+        [3.9, { yaw: 12, pitch: 2 }, 'io'], [4.2, { yaw: 12, pitch: 2 }],
+      ],
+    },
+    focus: {
+      label: '专注', group: 'mood', dur: 4, blinks: [3.3],
+      keys: [
+        [0, { yaw: 0, pitch: 4 }], [.4, { w: .13, h: .28, gap: .24, yaw: 0, pitch: -4, s: 1.12 }, 'back'],
+        [.9, { w: .13, h: .28, gap: .24, yaw: -13, pitch: -6, s: 1.12 }, 'io'], [1.4, { w: .13, h: .28, gap: .24, yaw: 13, pitch: -6, s: 1.12 }, 'io'],
+        [1.9, { w: .13, h: .28, gap: .24, yaw: 0, pitch: -12, s: 1.14 }, 'io'], [2.2, { w: .19, h: .07, gap: .28, yaw: 0, pitch: -6, s: 1.14 }, 'io'],
+        [2.8, { w: .19, h: .07, gap: .28, yaw: 0, pitch: -6, s: 1.14 }], [3.1, { yaw: 0, pitch: 4 }, 'back'], [4, { yaw: 0, pitch: 4 }],
+      ],
+    },
+    peek: {
+      label: '偷看', group: 'mood', dur: 4, start: 2.6, blinks: [2.05],
+      keys: [
+        [0, { ...DOT, yaw: 180, pitch: 0, s: .9 }], [.5, { ...DOT, yaw: 180, pitch: 0, s: .9 }],
+        [1, { yaw: 306, pitch: 6, roll: 8, s: .95 }, 'io'], [1.7, { ...TALL, yaw: 308, pitch: 8, roll: 9, s: .95 }, 'sine'],
+        [2.3, { yaw: 336, pitch: 8, roll: 4 }, 'back'], [3, { ...TALL, yaw: 338, pitch: 8, roll: 4 }, 'sine'],
+        [3.45, { ...DOT, yaw: 180, pitch: 0, s: .9 }, 'io'], [4, { ...DOT, yaw: 180, pitch: 0, s: .9 }],
+      ],
+    },
+
     /* ---------- 加载 ---------- */
     'loading-spin': {
       label: '转身', group: 'loading', dur: 2.4, blinks: [2.0],
@@ -229,7 +365,7 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
         [1.35, { yaw: 350, pitch: 8, sq: 1 }, 'io'], [1.7, { yaw: 342, pitch: 8 }, 'sine'],
         [2.4, { yaw: 342, pitch: 8 }],
       ],
-      live: (p, t) => stretch(p, t, .3, 1.35, .72, 1.3),
+      live: (p, t) => stretch(p, t, .1, 1.6, .58, 1.5),
     },
     'loading-flip': {
       label: '翻跟头', group: 'loading', dur: 2, blinks: [1.72],
@@ -238,7 +374,7 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
         [.72, { yaw: 16, pitch: 190, sq: 1.05, y: .3 }, 'out'], [1.1, { yaw: 16, pitch: 358, sq: .86, y: -.14 }, 'in'],
         [1.42, { yaw: 16, pitch: 366 }, 'back'], [2, { yaw: 16, pitch: 366 }],
       ],
-      live: (p, t) => stretch(p, t, .3, 1.1, .72, 1.3),
+      live: (p, t) => { stretch(p, t, .05, .45, 1.2, .7); stretch(p, t, .35, 1.3, .62, 1.55); },
     },
     'loading-roll': {
       label: '滚动', group: 'loading', dur: 3.2, blinks: [],
@@ -262,6 +398,59 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
         p.ex = .07 * Math.sin(a); p.ey = .06 * Math.cos(a); p.w = p.h = .2; p.gap = .32;
       },
     },
+    'loading-bounce': {
+      label: '弹跳', group: 'loading', dur: 1.8, blinks: [],
+      keys: [
+        [0, { ...WIDE, yaw: -14, pitch: 0, sq: .8, y: -.2 }], [.4, { ...TALL, yaw: 0, pitch: 12, sq: 1.1, y: .3 }, 'out'],
+        [.5, { yaw: 2, pitch: 10, y: .32 }, 'sine'], [.9, { ...WIDE, yaw: 14, pitch: 0, sq: .8, y: -.2 }, 'in'],
+        [1.3, { ...TALL, yaw: 0, pitch: 12, sq: 1.1, y: .3 }, 'out'], [1.4, { yaw: -2, pitch: 10, y: .32 }, 'sine'],
+        [1.8, { ...WIDE, yaw: -14, pitch: 0, sq: .8, y: -.2 }, 'in'],
+      ],
+    },
+    'loading-shrink': {
+      label: '缩放', group: 'loading', dur: 3.6, blinks: [3.2],
+      keys: [
+        [0, { yaw: 12, pitch: 6 }], [.35, { ...BIG, yaw: 12, pitch: 6, s: 1.07 }, 'sine'],
+        [.8, { ...DOT, yaw: -28, pitch: 10, roll: 14, s: .62 }, 'io'], [1.35, { ...DOT, yaw: -20, pitch: -16, roll: -12, s: .6 }, 'sine'],
+        [1.8, { ...DOT, yaw: 26, pitch: -10, roll: -16, s: .62 }, 'sine'], [2.1, { ...DOT, yaw: 26, pitch: 16, roll: -6, s: .64 }, 'sine'],
+        [2.5, { ...TALL, yaw: 26, pitch: 18, roll: -20, s: 1.08 }, 'back'], [2.8, { ...TALL, yaw: 24, pitch: 16, roll: -18, s: 1.05 }, 'sine'],
+        [3.1, { yaw: 12, pitch: 6 }, 'io'], [3.6, { yaw: 12, pitch: 6 }],
+      ],
+    },
+    'loading-scan': {
+      label: '扫视', group: 'loading', dur: 3.2, blinks: [1.5, 3.05],
+      keys: [
+        [0, { yaw: -34, pitch: 12 }], [.25, { ...TALL, yaw: -34, pitch: 12 }, 'sine'], [1.15, { ...TALL, yaw: 34, pitch: 12 }, 'sine'],
+        [1.35, { yaw: 34, pitch: 12 }, 'sine'], [1.65, { ...WIDE, yaw: -34, pitch: -14 }, 'io'],
+        [1.85, { ...TALL, yaw: -34, pitch: -14 }, 'sine'], [2.7, { ...TALL, yaw: 34, pitch: -14 }, 'sine'],
+        [2.9, { yaw: 34, pitch: -14 }, 'sine'], [3.2, { yaw: -34, pitch: 12 }, 'io'],
+      ],
+    },
+    'loading-twist': {
+      label: '拧转', group: 'loading', dur: 2.8, blinks: [2.45],
+      keys: [
+        [0, { yaw: 14, pitch: 8 }], [.45, { ...TALL, yaw: 34, pitch: 20, roll: -26, s: 1.04 }, 'sine'],
+        [.75, { ...TALL, yaw: 38, pitch: 22, roll: -30, s: 1.05 }, 'sine'],
+        [1.6, { ...WIDE, yaw: -346, pitch: 4, roll: 8, sq: .94 }, 'io'], [1.95, { yaw: -346, pitch: 8 }, 'back'], [2.8, { yaw: -346, pitch: 8 }],
+      ],
+    },
+    'loading-sway': {
+      label: '摇摆', group: 'loading', dur: 2.4, blinks: [],
+      keys: [[0, {}], [2.4, {}]],
+      live: (p, t) => {
+        const a = wave(t, 2.4), f = Math.abs(a);
+        p.roll = -24 * a; p.x = .2 * a; p.yaw = 16 * a; p.pitch = 5 + 5 * f; p.y = .1 * (1 - f) - .05;
+        p.w = .235 - .07 * f; p.h = .235 + .1 * f; p.zL = 1 - .18 * a; p.zR = 1 + .18 * a;
+      },
+    },
+    'loading-nod': {
+      label: '打盹', group: 'loading', dur: 3.6, blinks: [2.95, 3.2],
+      keys: [
+        [0, { yaw: 14, pitch: 6 }], [.8, { ...SLIT, h: .12, yaw: 14, pitch: -8, roll: -4, y: -.05 }, 'sine'], [1.1, { ...SLIT, h: .15, yaw: 14, pitch: -2, roll: -3 }, 'sine'],
+        [2, { ...SHUT, yaw: 14, pitch: -26, roll: -10, y: -.16, sq: .94 }, 'sine'], [2.25, { ...SHUT, yaw: 14, pitch: -28, roll: -11, y: -.17, sq: .93 }],
+        [2.45, { ...BIG, yaw: 10, pitch: 16, y: .2, sq: 1.08 }, 'out'], [2.75, { ...BIG, yaw: 14, pitch: 6 }, 'back'], [3.1, { yaw: 14, pitch: 6 }, 'io'], [3.6, { yaw: 14, pitch: 6 }],
+      ],
+    },
   };
 
   /* 平面款专用：复刻 vibe-coding 开屏的描边动画，并补上收笔使其可循环 */
@@ -275,7 +464,7 @@ pre{margin:0;padding:16px 18px;background:var(--panel);border-radius:12px;overfl
 
   function sample(name, t) {
     const x = X[name] || X.idle, ks = x.keys;
-    t = ((t % x.dur) + x.dur) % x.dur;
+    t = (((t + (x.start || 0)) % x.dur) + x.dur) % x.dur; // start：从中途开始，保证首帧有表情
     let i = 1; while (i < ks.length - 1 && t > ks[i][0]) i++;
     const a = ks[i - 1], b = ks[i];
     const k = E[b[2] || 'linear'](Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))));
@@ -418,6 +607,9 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2
   function draw(canvas, p, theme, skin) {
     const w = canvas.width, h = canvas.height, c2 = canvas.getContext('2d');
     if (!w || !h) return;
+    // 眼睛先收细再弯曲，避免大眼变笑眼的中途糊成一团
+    const thin = Math.min(1, Math.max(0, (.17 - p.h) / .09)), bend = p.bend * thin;
+    p = { ...p, bend, w: p.w - Math.max(0, p.h - .062) * Math.min(1, Math.abs(bend)) };
     const c = (SKINS[skin] || SKINS.solid)[theme === 'dark' ? 'dark' : 'light'];
     c2.clearRect(0, 0, w, h);
     if (skin === 'flat') return flat(c2, w, h, p, c);
@@ -446,7 +638,7 @@ void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(p*2
    * 转满半圈时眼睛正好滑出框外，再从另一侧进来 */
   function flat(g, w, h, p, c) {
     const k = h / 3.56, D = Math.PI / 180, r = .478;
-    const turn = a => (a - 360 * Math.round(a / 360)) / 100; // 180° → 1.8，超出框外
+    const turn = a => { a -= 360 * Math.round(a / 360); return a / 100 * (.8 + .2 * Math.abs(a) / 180); }; // 180° → 1.8，超出框外
     const mixHex = (a, b, m) => { const A = rgb(a), B = rgb(b); return `rgb(${A.map((v, i) => Math.round(255 * (v + (B[i] - v) * m))).join()})`; };
     const eye = mixHex(c.eye, '#ff7a45', p.warn);
     const box = () => { g.beginPath(); g.roundRect(-1, -1, 2, 2, r); };
