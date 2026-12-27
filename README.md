@@ -19,3 +19,11 @@
 `tools/check.html` 检查每段动画首尾相接、无跳变（在 Chrome 中打开）；`tools/sheet.html?skin=flat` 查看全部姿态。
 
 改动作或配色后：`python3 tools/build.py` 更新预览页，`node tools/export.mjs [名称] [外观]` 重新导出（需要 Chrome、ffmpeg、img2webp）。
+
+## 宣传片
+
+`node promo/render.mjs` 生成 `promo/out/maxbot-promo.mp4`（1080p60，约 32 秒，成片不入库）。需要 Chrome、ffmpeg 和阿里巴巴普惠体 3.0。
+
+- `promo/scene.js`：分镜，以拍为单位（128 BPM）
+- `promo/music.mjs`：配乐与音效，全部由代码合成
+- `node promo/render.mjs 9 24.5 53`：只截取指定拍数的画面，便于改分镜
