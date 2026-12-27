@@ -199,6 +199,7 @@ function finale(g, B, logo) {
   flash(g, B, 56); g.save(); g.globalAlpha = seg(B, 66.8, 68); fill(g, '#000'); g.restore();
 }
 
+window.PromoKit = { W, H, INK, PAPER, GREEN, LIME, DEEP, SMILE, TALL, cl, mix, seg, io, out, inn, back, hash, bot, text, fill, halo, burst, ring, flash, marquee };
 window.Promo = {
   W, H, BEAT, duration: BEATS * BEAT,
   frame(g, t, logo) {
