@@ -22,8 +22,13 @@
 
 ## 宣传片
 
-`node promo/render.mjs` 生成 `promo/out/maxbot-promo.mp4`（1080p60，约 32 秒，成片不入库）。需要 Chrome、ffmpeg 和阿里巴巴普惠体 3.0。
+成片输出到 `promo/out/`（1080p60，约 32 秒，不入库）。需要 Chrome、ffmpeg、阿里巴巴普惠体 3.0；第二支另需思源黑体。
 
-- `promo/scene.js`：分镜，以拍为单位（128 BPM）
-- `promo/music.mjs`：配乐与音效，全部由代码合成
-- `node promo/render.mjs 9 24.5 53`：只截取指定拍数的画面，便于改分镜
+| 命令 | 成片 | 分镜 | 配乐 |
+|---|---|---|---|
+| `node promo/render.mjs` | `maxbot-promo.mp4` 吉祥物宣传片 | `promo/scene.js`（128 BPM） | `promo/music.mjs` |
+| `node promo/render.mjs passport` | `maxbot-passport.mp4` 从 AI Passport 里跑出来 | `promo/passport-scene.js`（124 BPM） | `promo/passport-music.mjs` |
+
+- 命令后加拍数只截取画面，例如 `node promo/render.mjs passport 8.3 25 52`
+- `promo/device.js`：AI Passport 实机渲染，屏幕和面板图标可实时绘制
+- `promo/synth.mjs`：配乐与音效的代码合成器
